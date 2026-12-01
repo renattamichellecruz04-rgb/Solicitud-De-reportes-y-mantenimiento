@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reportes y solicitudes – ITP</title>
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--txt:#1b2333;--mut:#5b667a;--pri:#1b396a;--acc:#2f6fed;--err:#c62828;--ok:#2e7d32;--bd:#d5dbe7}
+  @media (prefers-color-scheme:dark){:root{--bg:#10151f;--card:#18202e;--txt:#e8ecf4;--mut:#9aa6bb;--pri:#8fb3ff;--acc:#4d85ff;--bd:#2c3750}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  header{background:#1b396a;color:#fff;padding:20px 16px;text-align:center}
+  header h1{margin:0;font-size:1.25rem}
+  header p{margin:4px 0 0;font-size:.85rem;opacity:.85}
+  main{max-width:560px;margin:0 auto;padding:16px}
+  form{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px}
+  label{display:block;font-weight:600;font-size:.9rem;margin:14px 0 6px}
+  input,select,textarea{width:100%;padding:12px;font:inherit;color:var(--txt);background:var(--bg);border:1px solid var(--bd);border-radius:10px}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+  textarea{min-height:110px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .hint{font-size:.78rem;color:var(--mut);margin-top:4px}
+  .err{color:var(--err);font-size:.78rem;margin-top:4px;display:none}
+  .invalid input,.invalid select,.invalid textarea{border-color:var(--err)}
+  .invalid .err{display:block}
+  button{width:100%;margin-top:20px;padding:14px;font:inherit;font-weight:700;color:#fff;background:var(--acc);border:0;border-radius:10px;cursor:pointer}
+  button:disabled{opacity:.6;cursor:wait}
+  .hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+  #msg{margin-top:14px;padding:12px;border-radius:10px;display:none;font-size:.92rem}
+  #msg.ok{display:block;background:#e8f5e9;color:var(--ok)}
+  #msg.bad{display:block;background:#fdecea;color:var(--err)}
+  @media (max-width:420px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reportes y solicitudes</h1>
+  <p>Instituto Tecnológico de Pachuca</p>
+</header>
+<main>
+<form id="f" novalidate>
+  <div class="hp"><label>No llenar<input type="text" name="campo_trampa" tabindex="-1" autocomplete="off"></label></div>
+
+  <div class="field"><label for="nombre">Nombre completo</label>
+    <input id="nombre" name="nombre" required autocomplete="name">
+    <div class="err">Escribe tu nombre.</div></div>
+
+  <div class="row">
+    <div class="field"><label for="control">Número de control</label>
+      <input id="control" name="control" required inputmode="numeric" maxlength="12">
+      <div class="err">Solo números (8 a 10 dígitos).</div></div>
+    <div class="field"><label for="carrera">Carrera</label>
+      <input id="carrera" name="carrera" required list="carreras">
+      <datalist id="carreras">
+        <option value="Ing. en Sistemas Computacionales">
+        <option value="Ing. en Informática">
+        <option value="Ing. Industrial">
+        <option value="Ing. Civil">
+        <option value="Ing. Eléctrica">
+        <option value="Ing. Electrónica">
+        <option value="Ing. Mecánica">
+        <option value="Ing. Química">
+        <option value="Ing. en Gestión Empresarial">
+        <option value="Arquitectura">
+        <option value="Lic. en Administración">
+        <option value="Contador Público">
+      </datalist>
+      <div class="err">Indica tu carrera.</div></div>
+  </div>
+
+  <div class="field"><label for="correo">Correo institucional</label>
+    <input id="correo" name="correo" type="email" required autocomplete="email" placeholder="usuario@pachuca.tecnm.mx">
+    <div class="err" id="correoErr">Escribe un correo institucional válido.</div></div>
+
+  <div class="row">
+    <div class="field"><label for="edificio">Edificio</label>
+      <select id="edificio" name="edificio" required><option value="">Selecciona…</option></select>
+      <div class="err">Elige un edificio.</div></div>
+    <div class="field"><label for="planta">Planta</label>
+      <select id="planta" name="planta" required>
+        <option value="">Selecciona…</option>
+        <option>Planta baja</option>
+        <option>Planta alta</option>
+        <option>No aplica / Exterior</option>
+      </select>
+      <div class="err">Elige la planta.</div></div>
+  </div>
+
+  <div class="field"><label for="aula">Aula / espacio</label>
+    <input id="aula" name="aula" required placeholder="Ej. G3, Lab. de Matemáticas, Sala de juntas">
+    <div class="err">Indica el aula o espacio.</div></div>
+
+  <div class="field"><label for="descripcion">¿Qué es lo que pasa?</label>
+    <textarea id="descripcion" name="descripcion" required maxlength="1000" placeholder="Describe la falla o lo que solicitas (ej. no sirve el proyector, falta un pizarrón…)"></textarea>
+    <div class="err">Describe el problema o solicitud.</div></div>
+
+  <button id="btn" type="submit">Enviar reporte</button>
+  <div id="msg" role="status"></div>
+</form>
+</main>
+
+<script>
+// ====== CONFIGURACIÓN ======
+// Pega aquí la URL de tu Apps Script (termina en /exec). Ver README.md
+const SCRIPT_URL = "PEGA_AQUI_LA_URL_DE_APPS_SCRIPT";
+// Dominio de correo permitido. Déjalo en "" para aceptar cualquier correo.
+const DOMINIO_CORREO = "";   // ej. "pachuca.tecnm.mx"
+// ===========================
+
+const EDIFICIOS = ["B","C","CC","CL","CT","D","E","F","F2","G","H","I","J","L","LB1","N","O","P1","P2","Q","R","S","TC","U","V","V1","X","Y","Z","Otro / No sé"];
+const sel = document.getElementById("edificio");
+EDIFICIOS.forEach(e => sel.add(new Option(e === "Otro / No sé" ? e : "Edificio " + e, e)));
+
+const f = document.getElementById("f"), btn = document.getElementById("btn"), msg = document.getElementById("msg");
+
+function validar() {
+  let ok = true;
+  f.querySelectorAll(".field").forEach(w => {
+    const el = w.querySelector("input,select,textarea");
+    let v = el.value.trim();
+    let bad = !v;
+    if (el.id === "control") bad = !/^\d{8,10}$/.test(v);
+    if (el.id === "correo") {
+      bad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+      if (!bad && DOMINIO_CORREO && !v.toLowerCase().endsWith("@" + DOMINIO_CORREO)) {
+        bad = true;
+        document.getElementById("correoErr").textContent = "Usa tu correo @" + DOMINIO_CORREO;
+      }
+    }
+    w.classList.toggle("invalid", bad);
+    if (bad) ok = false;
+  });
+  return ok;
+}
+
+f.addEventListener("submit", async ev => {
+  ev.preventDefault();
+  msg.className = ""; msg.style.display = "none";
+  if (f.campo_trampa.value) return;               // honeypot (bots)
+  if (!validar()) {
+    const malo = f.querySelector(".invalid input,.invalid select,.invalid textarea");
+    msg.textContent = "Revisa los campos marcados en rojo (número de control: 8 a 10 dígitos).";
+    msg.className = "bad";
+    malo?.scrollIntoView({behavior:"smooth", block:"center"}); malo?.focus();
+    return;
+  }
+  if (SCRIPT_URL.startsWith("PEGA_AQUI")) { msg.textContent = "Falta configurar SCRIPT_URL en index.html."; msg.className = "bad"; return; }
+
+  btn.disabled = true; btn.textContent = "Enviando…";
+  try {
+    const data = new URLSearchParams(new FormData(f));
+    // no-cors: Apps Script no devuelve cabeceras CORS; la respuesta es opaca pero el envío sí llega.
+    await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", body: data });
+    f.reset();
+    msg.textContent = "✅ ¡Listo! Tu reporte fue enviado. Gracias.";
+    msg.className = "ok";
+  } catch (err) {
+    msg.textContent = "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.";
+    msg.className = "bad";
+  } finally {
+    btn.disabled = false; btn.textContent = "Enviar reporte";
+  }
+});
+</script>
+</body>
+</html>
